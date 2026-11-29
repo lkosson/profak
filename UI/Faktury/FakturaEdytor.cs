@@ -6,6 +6,10 @@ namespace ProFak.UI;
 
 partial class FakturaEdytor : Edytor<Faktura>
 {
+	private const string DymekKursu = "Pobierz kurs z NBP";
+	// Data sprzedaży, dla której kurs waluty na fakturze uznajemy za aktualny (null do czasu RekordGotowy)
+	private DateTime? dataSprzedazyKursu;
+
 	private readonly TText labelRodzaj;
 	private readonly TTextBox textBoxNumer;
 	private readonly TTextBox textBoxDaneSprzedawcy;
@@ -127,14 +131,14 @@ partial class FakturaEdytor : Edytor<Faktura>
 
 		buttonRachunek.Height = 23;
 		buttonKurs.Width = 30;
-		Dymek(buttonKurs, "Pobierz kurs z NBP");
+		Dymek(buttonKurs, DymekKursu);
 
 		kontroler.Slownik<ProceduraMarży>(comboBoxProceduraMarzy);
 		kontroler.Slownik<SkutekKorekty>(comboBoxSkutekKorekty);
 
 		kontroler.Powiazanie(textBoxNumer, faktura => faktura.Numer);
 		kontroler.Powiazanie(comboBoxWaluta, faktura => faktura.WalutaRef);
-		kontroler.Powiazanie(numericUpDownKurs, faktura => faktura.KursWaluty);
+		kontroler.Powiazanie(numericUpDownKurs, faktura => faktura.KursWaluty, KursZmieniony);
 
 		kontroler.Powiazanie(comboBoxNIPSprzedawcy, faktura => faktura.NIPSprzedawcy);
 		kontroler.Powiazanie(comboBoxNazwaSprzedawcy, faktura => faktura.NazwaSprzedawcy);
@@ -145,7 +149,7 @@ partial class FakturaEdytor : Edytor<Faktura>
 		kontroler.Powiazanie(textBoxDaneNabywcy, faktura => faktura.DaneNabywcy);
 
 		kontroler.Powiazanie(dateTimePickerDataWystawienia, faktura => faktura.DataWystawienia, UstawDateWystawienia, AktualizujPodpowiedzNumeru);
-		kontroler.Powiazanie(dateTimePickerDataSprzedazy, faktura => faktura.DataSprzedazy, AktualizujPodpowiedzNumeru);
+		kontroler.Powiazanie(dateTimePickerDataSprzedazy, faktura => faktura.DataSprzedazy, () => { AktualizujPodpowiedzNumeru(); SprawdzAktualnoscKursu(); });
 		kontroler.Powiazanie(dateTimePickerDataWprowadzenia, faktura => faktura.DataWprowadzenia);
 		kontroler.Powiazanie(dateTimePickerTerminPlatnosci, faktura => faktura.TerminPlatnosci);
 
@@ -484,6 +488,61 @@ partial class FakturaEdytor : Edytor<Faktura>
 		});
 
 		kontroler.AktualizujKontrolki();
+		OznaczKursJakoAktualny();
+	}
+
+	/// <summary>Dzień tabeli NBP, z której powinien pochodzić kurs dla danej daty sprzedaży (art. 31a ust. 1).</summary>
+	private static DateTime DzienTabeliKursu(DateTime dataSprzedazy) => DniWolneOdPracy.OstatniDzienRoboczy(dataSprzedazy.Date.AddDays(-1));
+
+	/// <summary>
+	/// Czy po zmianie daty sprzedaży faktury w walucie obcej kurs pozostał z poprzedniej daty. Zmiana daty
+	/// w obrębie tej samej tabeli NBP (np. z soboty na poniedziałek) nie wymaga nowego kursu.
+	/// </summary>
+	private bool CzyKursNieaktualny(out Waluta? waluta)
+	{
+		waluta = null;
+		if (Rekord == null || Kontekst == null || dataSprzedazyKursu == null) return false;
+		waluta = Kontekst.Baza.ZnajdzLubNull(Rekord.WalutaRef);
+		if (waluta == null || waluta.CzyDomyslna) return false;
+		return DzienTabeliKursu(Rekord.DataSprzedazy) != DzienTabeliKursu(dataSprzedazyKursu.Value);
+	}
+
+	private void SprawdzAktualnoscKursu()
+	{
+		if (CzyKursNieaktualny(out _)) Dymek(buttonKurs, $"{DymekKursu}\nData sprzedaży została zmieniona, a kurs waluty nie - kurs powinien pochodzić z tabeli NBP z dnia {DzienTabeliKursu(Rekord.DataSprzedazy):d}.");
+		else if (dataSprzedazyKursu != null) Dymek(buttonKurs, DymekKursu);
+	}
+
+	private void OznaczKursJakoAktualny()
+	{
+		if (Rekord == null || dataSprzedazyKursu == null) return;
+		dataSprzedazyKursu = Rekord.DataSprzedazy.Date;
+		Dymek(buttonKurs, DymekKursu);
+	}
+
+	// Kurs wpisany ręcznie albo pobrany przyciskiem "NBP" uznajemy za świadomą decyzję użytkownika.
+	private void KursZmieniony() => OznaczKursJakoAktualny();
+
+	/// <summary>
+	/// Przy zapisie: jeśli data sprzedaży zmieniła się bez zmiany kursu, pyta, czy pobrać kurs NBP.
+	/// Kurs nigdy nie zmienia się bez potwierdzenia użytkownika.
+	/// </summary>
+	private void PrzypomnijOKursie()
+	{
+		if (!CzyKursNieaktualny(out var waluta) || waluta == null) return;
+		var dataSprzedazy = Rekord.DataSprzedazy.Date;
+		var dzienTabeli = DzienTabeliKursu(dataSprzedazy);
+		if (!OknoKomunikatu.PytanieTakNie($"Data sprzedaży została zmieniona z {dataSprzedazyKursu:d} na {dataSprzedazy:d}, ale kurs waluty {waluta.Skrot} ({Rekord.KursWaluty}) pozostał bez zmian.\n\nPobrać kurs średni NBP z dnia {dzienTabeli:d}?")) return;
+		try
+		{
+			var kurs = Rekord.KursWaluty;
+			OknoPostepu.Uruchom(async cancellationToken => kurs = await IO.NBP.PobierzSredniKursWaluty(waluta, dataSprzedazy.AddDays(-1), cancellationToken));
+			Rekord.KursWaluty = kurs;
+		}
+		catch (Exception exc)
+		{
+			OknoKomunikatu.Ostrzezenie($"Nie udało się pobrać kursu NBP: {exc.Message}\n\nFaktura zostanie zapisana z dotychczasowym kursem {Rekord.KursWaluty}.");
+		}
 	}
 
 	protected override void PrzygotujRekord(Faktura rekord)
@@ -505,6 +564,7 @@ partial class FakturaEdytor : Edytor<Faktura>
 		base.RekordGotowy();
 		UstawRazem();
 		UstawDostepnoscRachunkowKontrahenta();
+		dataSprzedazyKursu = Rekord.DataSprzedazy.Date;
 		wplaty.Spis.FakturaRef = Rekord;
 		wplaty.Spis.Kontekst = Kontekst;
 		pozycjeFaktury.Spis.FakturaRef = Rekord;
@@ -703,6 +763,7 @@ Pozostałe elementy tekstowe zostaną przekazane jako dodatkowy opis.";
 
 	public override void KoniecEdycji()
 	{
+		PrzypomnijOKursie();
 		Rekord.PoprawNumeracjePozycji(Kontekst.Baza);
 		base.KoniecEdycji();
 	}
