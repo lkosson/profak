@@ -44,6 +44,61 @@ class NumeratorEdytor : Edytor<Numerator>
 		stanyNumeratora.Spis.Kontekst = Kontekst;
 	}
 
+	public override void KoniecEdycji()
+	{
+		base.KoniecEdycji();
+		ZaproponujNadgonienieNumeracji();
+	}
+
+	/// <summary>
+	/// Jednorazowe sprawdzenie przy zapisie numeratora: jeśli następny numer wynikający z konfiguracji
+	/// (dla dokumentu z dzisiejszą datą, jak w polu "Przykładowy numer") jest już użyty - np. przez faktury
+	/// zaimportowane z KSeF albo wprowadzone ręcznie - proponuje ustawienie licznika na najwyższy zajęty numer.
+	/// Kolejne numery są generowane tą samą logiką co przy nadawaniu numeru (GenerujGrupe / GenerujNumer).
+	/// </summary>
+	private void ZaproponujNadgonienieNumeracji()
+	{
+		// Rodzaje dokumentów numerowanych tym numeratorem - według istniejącego mapowania Faktura.Numerator.
+		// Przeznaczenia bez odpowiadających im faktur są pomijane.
+		var rodzaje = Enum.GetValues<RodzajFaktury>().Where(rodzaj => new Faktura { Rodzaj = rodzaj }.Numerator == Rekord.Przeznaczenie).ToList();
+		if (rodzaje.Count == 0) return;
+
+		var dzis = DateTime.Now.Date;
+		var faktura = new Faktura { DataWystawienia = dzis, DataSprzedazy = dzis };
+		string parametry, nastepnyNumer;
+		StanNumeratora? stan;
+		try
+		{
+			parametry = Rekord.GenerujGrupe(faktura.Podstawienie);
+			var grupa = parametry;
+			stan = Rekord.Id == 0 ? null : Kontekst.Baza.StanyNumeratorow.FirstOrDefault(stanNumeratora => stanNumeratora.NumeratorId == Rekord.Id && stanNumeratora.Parametry == grupa);
+			nastepnyNumer = Rekord.GenerujNumer(faktura.Podstawienie, (stan?.OstatniaWartosc ?? 0) + 1);
+		}
+		catch (ApplicationException)
+		{
+			return; // format z nieznanym wyrażeniem - błąd widać już w polu "Przykładowy numer"
+		}
+
+		var uzyteNumery = Kontekst.Baza.Faktury.Where(dokument => rodzaje.Contains(dokument.Rodzaj)).Select(dokument => dokument.Numer).ToHashSet();
+		if (!uzyteNumery.Contains(nastepnyNumer)) return;
+
+		// Przesuwamy licznik, dopóki kolejny numer jest zajęty (pętla ograniczona liczbą użytych numerów).
+		var najwyzszyZajety = (stan?.OstatniaWartosc ?? 0) + 1;
+		var nowyNastepnyNumer = Rekord.GenerujNumer(faktura.Podstawienie, najwyzszyZajety + 1);
+		for (var krok = 0; krok < uzyteNumery.Count && uzyteNumery.Contains(nowyNastepnyNumer); krok++)
+		{
+			najwyzszyZajety++;
+			nowyNastepnyNumer = Rekord.GenerujNumer(faktura.Podstawienie, najwyzszyZajety + 1);
+		}
+
+		if (!OknoKomunikatu.PytanieTakNie($"Następny numer według tego numeratora to {nastepnyNumer}, ale dokument o tym numerze już istnieje (najwyższy zajęty numer: {Rekord.GenerujNumer(faktura.Podstawienie, najwyzszyZajety)}).\n\nUstawić ostatnią wartość licznika na {najwyzszyZajety}, tak aby kolejnym numerem był {nowyNastepnyNumer}?")) return;
+
+		if (Rekord.Id == 0) Kontekst.Baza.Zapisz(Rekord);
+		stan ??= new StanNumeratora { NumeratorRef = Rekord, Parametry = parametry };
+		stan.OstatniaWartosc = najwyzszyZajety;
+		Kontekst.Baza.Zapisz(stan);
+	}
+
 	private void PrzeliczPrzyklad()
 	{
 		var faktura = new Faktura { DataWystawienia = DateTime.Now.Date };
