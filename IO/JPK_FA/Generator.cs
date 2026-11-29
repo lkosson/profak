@@ -92,6 +92,10 @@ public class Generator
 				jpkfaktura.PrzyczynaKorekty = faktura.UwagiPubliczne;
 				jpkfaktura.NrFaKorygowanej = faktura.FakturaKorygowana?.Numer;
 			}
+			else if (faktura.Rodzaj == RodzajFaktury.Zaliczka)
+			{
+				jpkfaktura.RodzajFaktury = JPKFakturaRodzajFaktury.ZAL;
+			}
 			if (faktura.ProceduraMarzy == ProceduraMarży.BiuraPodróży) jpkfaktura.P_106E_2 = true;
 			if (faktura.ProceduraMarzy == ProceduraMarży.TowaryUżywane) { jpkfaktura.P_106E_3 = true; jpkfaktura.P_106E_3A = "procedura marży - towary używane"; }
 			if (faktura.ProceduraMarzy == ProceduraMarży.DziełaSztuki) { jpkfaktura.P_106E_3 = true; jpkfaktura.P_106E_3A = "procedura marży - dzieła sztuki"; }
