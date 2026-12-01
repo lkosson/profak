@@ -34,7 +34,7 @@ partial class PozycjaFakturyEdytor : Edytor<PozycjaFaktury>
 		comboBoxTowar = Kontrolki.SuggestBox();
 		buttonTowar = Kontrolki.ButtonSlownik();
 		var buttonNowyTowar = Kontrolki.ButtonDodaj(NowyTowar);
-		numericUpDownIlosc = Kontrolki.NumericUpDown(poPrzecinku: 4, szerokosc: 50);
+		numericUpDownIlosc = Kontrolki.NumericUpDown(poPrzecinku: 4, szerokosc: 110);
 		numericUpDownCenaNetto = Kontrolki.NumericUpDown(poPrzecinku: 2);
 		numericUpDownCenaVat = Kontrolki.NumericUpDown(poPrzecinku: 2);
 		numericUpDownCenaBrutto = Kontrolki.NumericUpDown(poPrzecinku: 2);
