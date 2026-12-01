@@ -310,13 +310,26 @@ class SpisDataGridTextColumn : DataGridTextColumn
 	{
 		var element = (TextBlock)base.GenerateElement(cell, dataItem);
 		if (wyrownajDoPrawej) element.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right;
+		UstawStyl(element, dataItem);
+		// DataGrid ponownie wykorzystuje wygenerowane komórki dla innych wierszy (np. po przeładowaniu spisu
+		// i odtworzeniu zaznaczenia) - wtedy zmienia się tylko DataContext, a styl trzeba wyliczyć na nowo.
+		element.DataContextChanged += (_, _) => UstawStyl(element, element.DataContext);
+		return element;
+	}
+
+	private void UstawStyl(TextBlock element, object? dataItem)
+	{
+		if (dataItem == null) return;
 		var (pogrubiona, kolor, tlo) = pobierzStylKomorki(this, dataItem);
 		if (pogrubiona) element.FontWeight = FontWeight.Bold;
+		else element.ClearValue(TextBlock.FontWeightProperty);
 		if (kolor != default) element.Foreground = new SolidColorBrush(Interfejs.KolorDlaMotywu(kolor));
+		else element.ClearValue(TextBlock.ForegroundProperty);
 		if (tlo != default) element.Background = new SolidColorBrush(tlo);
+		else element.ClearValue(TextBlock.BackgroundProperty);
 		var tooltip = pobierzTooltip(dataItem);
 		if (tooltip != null) element.SetValue(Avalonia.Controls.ToolTip.TipProperty, tooltip);
-		return element;
+		else element.ClearValue(Avalonia.Controls.ToolTip.TipProperty);
 	}
 }
 
