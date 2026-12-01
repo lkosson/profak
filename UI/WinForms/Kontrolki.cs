@@ -180,6 +180,12 @@ class Kontrolki
 		return radioButton;
 	}
 
+	/// <summary>
+	/// Miejsce na przyciski zmiany wartości, doliczane do szerokości pola liczbowego, żeby
+	/// szerokość podana przez wywołującego dotyczyła samego tekstu - tak samo w Avalonii i WinForms.
+	/// </summary>
+	public const int SzerokoscPrzyciskowNumericUpDown = 30;
+
 	public static TNumericUpDown NumericUpDown(int poPrzecinku = 2, int szerokosc = 100, Action? zmienionaWartosc = null)
 	{
 		var numericUpDown = new TNumericUpDown();
@@ -188,7 +194,7 @@ class Kontrolki
 		numericUpDown.DecimalPlaces = poPrzecinku;
 		numericUpDown.Minimum = -999999999;
 		numericUpDown.Maximum = 999999999;
-		numericUpDown.Width = szerokosc * numericUpDown.DeviceDpi / 96;
+		numericUpDown.Width = (szerokosc + SzerokoscPrzyciskowNumericUpDown) * numericUpDown.DeviceDpi / 96;
 		if (zmienionaWartosc != null) numericUpDown.ValueChanged += BezpiecznaAkcja(zmienionaWartosc);
 		return numericUpDown;
 	}
