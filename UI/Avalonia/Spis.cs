@@ -105,7 +105,7 @@ abstract partial class Spis<T> : Spis
 			tekst.FontSize = 24;
 			tekst.FontWeight = FontWeight.Bold;
 			tekst.Text = komunikat;
-			tekst.Foreground = new SolidColorBrush(new TColor(200, 50, 50, 50));
+			tekst.Foreground = new SolidColorBrush(Interfejs.CzyCiemnyMotyw ? new TColor(200, 200, 200, 200) : new TColor(200, 50, 50, 50));
 			var tlo = new VisualBrush();
 			tlo.Stretch = Stretch.None;
 			tlo.AlignmentX = AlignmentX.Center;
@@ -312,7 +312,7 @@ class SpisDataGridTextColumn : DataGridTextColumn
 		if (wyrownajDoPrawej) element.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right;
 		var (pogrubiona, kolor, tlo) = pobierzStylKomorki(this, dataItem);
 		if (pogrubiona) element.FontWeight = FontWeight.Bold;
-		if (kolor != default) element.Foreground = new SolidColorBrush(kolor);
+		if (kolor != default) element.Foreground = new SolidColorBrush(Interfejs.KolorDlaMotywu(kolor));
 		if (tlo != default) element.Background = new SolidColorBrush(tlo);
 		var tooltip = pobierzTooltip(dataItem);
 		if (tooltip != null) element.SetValue(Avalonia.Controls.ToolTip.TipProperty, tooltip);
