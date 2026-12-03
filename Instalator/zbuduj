@@ -12,6 +12,10 @@ if [ -d bin/tmp ]; then
     rm -r bin/tmp
 fi
 
+if [ -d bin/deb ]; then
+    rm -r bin/deb
+fi
+
 dotnet publish -r linux-x64 -c release-linux --self-contained
 
 mkdir bin/tmp
@@ -25,3 +29,13 @@ echo "bin/ProFak" >> bin/tmp/profak
 chmod a+x bin/tmp/profak
 cd bin
 tar --transform "s+tmp+ProFak+" --owner=0 --group=0 -zcvf ProFak-$wersja-linux.tar.gz tmp
+
+deb=profak_$wersja
+mkdir -p deb/$deb/opt/profak/
+cp -r ../Instalator/deb/* deb/$deb
+sed -i "s/VERSION/$wersja/" deb/$deb/DEBIAN/control
+sed -i "s/VERSION/$wersja/" deb/$deb/usr/share/applications/profak.desktop
+cp -r tmp/bin/* deb/$deb/opt/profak/
+cd deb
+dpkg-deb --root-owner-group --build $deb
+mv $deb.deb ../

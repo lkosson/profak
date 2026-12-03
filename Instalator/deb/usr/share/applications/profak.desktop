@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=VERSION
+Type=Application
+Name=ProFak
+Comment=Program do fakturowania
+Exec=/usr/bin/profak
+Icon=ProFak
+Terminal=false
+Categories=Office;

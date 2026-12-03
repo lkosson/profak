@@ -1,0 +1,10 @@
+Package: profak
+Version: VERSION
+Section: editors
+Priority: optional
+Architecture: amd64
+Depends: libc6 (>=2.16), libstdc++6, zlib1g, libfontconfig1
+Maintainer: Łukasz Kosson <profak@lukasz.kosson.net>
+Description: Prosty program do fakturowania
+ Obsługuje KSeF, JPK i podstawową księgowość dla
+ jednoosobowej działalności gospodarczej.
