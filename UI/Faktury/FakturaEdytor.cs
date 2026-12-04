@@ -557,7 +557,8 @@ partial class FakturaEdytor : Edytor<Faktura>
 	protected override void PrzygotujRekord(Faktura rekord)
 	{
 		base.PrzygotujRekord(rekord);
-		if (rekord.WalutaRef.IsNull) rekord.WalutaRef = Kontekst.Baza.Waluty.FirstOrDefault(waluta => waluta.CzyDomyslna);
+		var czyBezWaluty = rekord.WalutaRef.IsNull;
+		if (czyBezWaluty) rekord.WalutaRef = Kontekst.Baza.Waluty.FirstOrDefault(waluta => waluta.CzyDomyslna);
 		if (rekord.SposobPlatnosciRef.IsNull && rekord.CzySprzedaz) UstawSposobPlatnosci(rekord, Kontekst.Baza.SposobyPlatnosci.FirstOrDefault(sposobPlatnosci => sposobPlatnosci.CzyDomyslny));
 		if (rekord.SprzedawcaRef.IsNull && rekord.CzySprzedaz)
 		{
@@ -565,6 +566,20 @@ partial class FakturaEdytor : Edytor<Faktura>
 			var (rachunekBankowy, nazwaBanku) = (rekord.RachunekBankowy, rekord.NazwaBanku);
 			UstawSprzedawce(rekord, Kontekst.Baza.Kontrahenci.FirstOrDefault(kontrahent => kontrahent.CzyPodmiot && !kontrahent.CzyArchiwalny));
 			if (!String.IsNullOrWhiteSpace(rachunekBankowy)) (rekord.RachunekBankowy, rekord.NazwaBanku) = (rachunekBankowy, nazwaBanku);
+		}
+		// Nowa faktura sprzedaży bez ustalonej waluty: waluta zgodna z podstawionym rachunkiem sprzedawcy,
+		// jeśli w słowniku rachunków sprzedawcy jest on przypisany do waluty.
+		if (czyBezWaluty && rekord.CzySprzedaz && rekord.SprzedawcaRef.IsNotNull && !String.IsNullOrWhiteSpace(rekord.RachunekBankowy))
+		{
+			var walutaRachunku = Kontekst.Baza.RachunkiKontrahentow
+				.Where(rachunekKontrahenta => rachunekKontrahenta.KontrahentId == rekord.SprzedawcaRef.Id && rachunekKontrahenta.WalutaId != null)
+				.AsEnumerable()
+				.FirstOrDefault(rachunekKontrahenta => TenSamRachunek(rachunekKontrahenta.NumerRachunku, rekord.RachunekBankowy))?.WalutaRef;
+			if (walutaRachunku != null)
+			{
+				rekord.WalutaRef = walutaRachunku.Value;
+				if (rekord.KursWaluty == 0) rekord.KursWaluty = 1; // jak po przełączeniu z waluty domyślnej; przy zapisie pojawi się pytanie o kurs NBP
+			}
 		}
 		if (rekord.NabywcaRef.IsNull && rekord.CzyZakup) UstawNabywce(rekord, Kontekst.Baza.Kontrahenci.FirstOrDefault(kontrahent => kontrahent.CzyPodmiot && !kontrahent.CzyArchiwalny));
 		if (rekord.CzyZakup)
