@@ -31,9 +31,11 @@ cd bin
 tar --transform "s+tmp+ProFak+" --owner=0 --group=0 -zcvf ProFak-$wersja-linux.tar.gz tmp
 
 deb=profak_$wersja
+rozmiar=`du -ks tmp/bin | cut -f 1`
 mkdir -p deb/$deb/opt/profak/
 cp -r ../Instalator/deb/* deb/$deb
 sed -i "s/VERSION/$wersja/" deb/$deb/DEBIAN/control
+sed -i "s/SIZE/$rozmiar/" deb/$deb/DEBIAN/control
 sed -i "s/VERSION/$wersja/" deb/$deb/usr/share/applications/profak.desktop
 cp -r tmp/bin/* deb/$deb/opt/profak/
 cd deb
