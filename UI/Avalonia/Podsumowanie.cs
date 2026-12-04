@@ -19,7 +19,7 @@ partial class Podsumowanie : TText
 	{
 		set
 		{
-			Inlines?.Clear();
+			base.Text = "";
 			if (value is null) return;
 			var sb = new StringBuilder(value.Length);
 			var poczatek = 0;
