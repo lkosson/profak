@@ -14,6 +14,7 @@ partial class FakturaEdytor : Edytor<Faktura>
 	// tworzeniu uchwytu kontrolki w WinForms), więc zdarzenia nie mówią, czy użytkownik zmienił walutę.
 	private Ref<Waluta>? walutaPoczatkowa;
 	private bool czyNowaFaktura;
+	private decimal kursPoczatkowy;
 
 	private readonly TText labelRodzaj;
 	private readonly TTextBox textBoxNumer;
@@ -498,8 +499,19 @@ partial class FakturaEdytor : Edytor<Faktura>
 		if (Rekord == null || Kontekst == null || dataSprzedazyKursu == null) return false;
 		waluta = Kontekst.Baza.ZnajdzLubNull(Rekord.WalutaRef);
 		if (waluta == null || waluta.CzyDomyslna) return false;
-		return DzienTabeliKursu(Rekord.DataSprzedazy) != DzienTabeliKursu(dataSprzedazyKursu.Value);
+		return DzienTabeliKursu(Rekord.DataSprzedazy) != DzienTabeliKursu(dataSprzedazyKursu.Value) || CzyWalutaZmienionaBezKursu() || CzyNowaFakturaBezKursu();
 	}
+
+	/// <summary>
+	/// Kurs nie zmienił się od wczytania rekordu, a waluta została zmieniona (np. z PLN na EUR) albo faktura jest nowa
+	/// (np. "Wystaw podobną" kopiuje kurs z faktury źródłowej). Porównywany jest tylko stan po wczytaniu i przy
+	/// zapisie, bo słownik walut zgłasza w trakcie edycji także wartości chwilowe.
+	/// </summary>
+	private bool CzyWalutaZmienionaBezKursu()
+		=> walutaPoczatkowa != null && Rekord.WalutaRef != walutaPoczatkowa.Value && Rekord.KursWaluty == kursPoczatkowy;
+
+	private bool CzyNowaFakturaBezKursu()
+		=> walutaPoczatkowa != null && czyNowaFaktura && Rekord.WalutaRef == walutaPoczatkowa.Value && Rekord.KursWaluty == kursPoczatkowy;
 
 	private void SprawdzAktualnoscKursu()
 	{
@@ -526,7 +538,10 @@ partial class FakturaEdytor : Edytor<Faktura>
 		if (!CzyKursNieaktualny(out var waluta) || waluta == null) return;
 		var dataSprzedazy = Rekord.DataSprzedazy.Date;
 		var dzienTabeli = DzienTabeliKursu(dataSprzedazy);
-		if (!OknoKomunikatu.PytanieTakNie($"Data sprzedaży została zmieniona z {dataSprzedazyKursu:d} na {dataSprzedazy:d}, ale kurs waluty {waluta.Skrot} ({Rekord.KursWaluty}) pozostał bez zmian.\n\nPobrać kurs średni NBP z dnia {dzienTabeli:d}?")) return;
+		var powod = CzyWalutaZmienionaBezKursu() ? $"Waluta faktury została zmieniona na {waluta.Skrot}, ale kurs waluty ({Rekord.KursWaluty}) pozostał bez zmian."
+			: CzyNowaFakturaBezKursu() ? $"Kurs waluty {waluta.Skrot} ({Rekord.KursWaluty}) nie był aktualizowany dla tej faktury (np. został skopiowany z innej faktury)."
+			: $"Data sprzedaży została zmieniona z {dataSprzedazyKursu:d} na {dataSprzedazy:d}, ale kurs waluty {waluta.Skrot} ({Rekord.KursWaluty}) pozostał bez zmian.";
+		if (!OknoKomunikatu.PytanieTakNie($"{powod}\n\nPobrać kurs średni NBP z dnia {dzienTabeli:d}?")) return;
 		try
 		{
 			var kurs = Rekord.KursWaluty;
@@ -566,6 +581,7 @@ partial class FakturaEdytor : Edytor<Faktura>
 		UstawDostepnoscRachunkowKontrahenta();
 		dataSprzedazyKursu = Rekord.DataSprzedazy.Date;
 		walutaPoczatkowa = Rekord.WalutaRef;
+		kursPoczatkowy = Rekord.KursWaluty;
 		// Nowy rekord jest zapisywany w transakcji jeszcze przed otwarciem edytora (DodajRekordAkcja.UtworzRekord),
 		// więc o nowej fakturze świadczy brak numeru - numer nadaje dopiero ZakonczWystawianie przy zapisie.
 		czyNowaFaktura = String.IsNullOrWhiteSpace(Rekord.Numer);
