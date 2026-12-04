@@ -42,8 +42,8 @@ class SkladkaZusEdytor : Edytor<SkladkaZus>
 		obliczenia.DodajWiersz(numericUpDownSkladkaZdrowotna, "Składka zdrowotna");
 		obliczenia.DodajWiersz(numericUpDownRozliczenieRoczneSkladkiZdrowotnej, "Składka zdrowotna - rozliczenie roczne");
 		obliczenia.DodajWiersz(numericUpDownFunduszPracy, "Fundusz pracy");
-		obliczenia.DodajWiersz(numericUpDownSumaSkladek, "Odliczenie od dochodu");
-		obliczenia.DodajWiersz(numericUpDownOdliczenieOdDochodu, "Składki razem");
+		obliczenia.DodajWiersz(numericUpDownOdliczenieOdDochodu, "Odliczenie od dochodu");
+		obliczenia.DodajWiersz(numericUpDownSumaSkladek, "Składki razem");
 
 		var uklad = new Pionowo([
 			new Poziomo([Kontrolki.Label("Miesiąc"), dateTimePickerMiesiac, Kontrolki.Button("Przelicz", Przelicz)]),
