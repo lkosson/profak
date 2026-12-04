@@ -10,6 +10,8 @@ class Grupa : Avalonia.Controls.GroupBox
 	{
 		Header = opis;
 		Content = zawartosc;
+		Margin = new TPadding(3, 3);
+		CornerRadius = new Avalonia.CornerRadius(0);
 	}
 }
 #endif

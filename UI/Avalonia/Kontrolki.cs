@@ -132,6 +132,7 @@ class Kontrolki
 		var textBox = new TTextBox();
 		textBox.MinWidth = szerokosc;
 		textBox.Margin = new TPadding(3, 3);
+		textBox.VerticalAlignment = VerticalAlignment.Center;
 		if (haslo) textBox.PasswordChar = '*';
 		if (!String.IsNullOrEmpty(podpowiedz)) textBox.PlaceholderText = podpowiedz;
 		if (zmienionaWartosc != null) textBox.TextChanged += BezpiecznaAkcja(zmienionaWartosc);
@@ -171,7 +172,7 @@ class Kontrolki
 	/// Miejsce na przyciski zmiany wartości, doliczane do szerokości pola liczbowego, żeby
 	/// szerokość podana przez wywołującego dotyczyła samego tekstu - tak samo w Avalonii i WinForms.
 	/// </summary>
-	public const int SzerokoscPrzyciskowNumericUpDown = 30;
+	public const int SzerokoscPrzyciskowNumericUpDown = 0; // 30;
 
 	public static TNumericUpDown NumericUpDown(int poPrzecinku = 2, int szerokosc = 0, Action? zmienionaWartosc = null)
 	{
@@ -188,6 +189,9 @@ class Kontrolki
 		numericUpDown.Margin = new TPadding(3, 3);
 		numericUpDown.NumberFormat = new NumberFormatInfo { NumberDecimalDigits = poPrzecinku };
 		numericUpDown.TextAlignment = TextAlignment.Right;
+		numericUpDown.VerticalAlignment = VerticalAlignment.Center;
+		numericUpDown.ShowButtonSpinner = false;
+		numericUpDown.Padding = new TPadding(0, 0);
 		numericUpDown.Minimum = -999999999;
 		numericUpDown.Maximum = 999999999;
 		if (zmienionaWartosc != null) numericUpDown.ValueChanged += BezpiecznaAkcja(zmienionaWartosc);
@@ -199,6 +203,7 @@ class Kontrolki
 		var datePicker = new TDatePicker();
 		datePicker.MinWidth = szerokosc;
 		datePicker.Margin = new TPadding(3, 3);
+		datePicker.VerticalAlignment = VerticalAlignment.Center;
 		datePicker.SelectedDateFormat = CalendarDatePickerFormat.Custom;
 		datePicker.CustomDateFormatString = tylkoMiesiac ? "MM-yyyy" : Wyglad.FormatDaty;
 		return datePicker;
@@ -209,6 +214,7 @@ class Kontrolki
 		var comboBox = new TComboBox();
 		comboBox.Margin = new TPadding(3, 3);
 		comboBox.IsEditable = false;
+		comboBox.VerticalAlignment = VerticalAlignment.Center;
 		if (szerokosc == 0)
 		{
 			comboBox.MinWidth = 50;
@@ -228,6 +234,7 @@ class Kontrolki
 		autoCompleteBox.Margin = new TPadding(3, 3);
 		autoCompleteBox.Width = 200;
 		autoCompleteBox.FilterMode = AutoCompleteFilterMode.Contains;
+		autoCompleteBox.VerticalAlignment = VerticalAlignment.Center;
 		if (wartosci != null) autoCompleteBox.ItemsSource = wartosci;
 		return autoCompleteBox;
 	}

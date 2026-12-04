@@ -47,6 +47,10 @@ class Interfejs
 		var stylDataGridTlo = new Style(x => x.OfType<DataGridRow>());
 		stylDataGridTlo.Setters.Add(new Setter(DataGridRow.BackgroundProperty, new DynamicResourceExtension("ProFakTloWiersza")));
 		application.Styles.Add(stylDataGridTlo);
+
+		var stylDatePicker = new Style(x => x.OfType<CalendarDatePicker>().Template().OfType<TTextBox>().Name("PART_TextBox"));
+		stylDatePicker.Setters.Add(new Setter(TTextBox.MarginProperty, new TPadding(0, 0, 6, 0)));
+		application.Styles.Add(stylDatePicker);
 	}
 
 	public static bool CzyCiemnyMotyw => application.ActualThemeVariant == ThemeVariant.Dark;

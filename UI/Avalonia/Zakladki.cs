@@ -11,6 +11,7 @@ class Zakladki : TabControl
 
 	public Zakladki()
 	{
+		Margin = new TPadding(3, 3);
 	}
 
 	public TTabPage Dodaj(string etykieta, TControl zawartosc)
