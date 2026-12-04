@@ -80,7 +80,7 @@ public class SkladkaZus : Rekord<SkladkaZus>
 		}
 		else if (podmiot.FormaOpodatkowania == FormaOpodatkowania.Liniowy)
 		{
-			var mnoznikMinimalnego = Miesiac.Year >= 2024 ? 0.75m : 1m;
+			var mnoznikMinimalnego = Miesiac.Year == 2025 ? 0.75m : 1m;
 			PodstawaZdrowotne = Math.Max(dochod, minimalneWynagrodzenie * mnoznikMinimalnego);
 			SkladkaZdrowotna = (PodstawaZdrowotne * 0.049m).Zaokragl();
 			SkladkaZdrowotna += RozliczenieRoczneSkladkiZdrowotnej;
@@ -112,7 +112,8 @@ public class SkladkaZus : Rekord<SkladkaZus>
 		}
 		else if (podmiot.FormaOpodatkowania == FormaOpodatkowania.Skala)
 		{
-			PodstawaZdrowotne = Math.Max(dochod, minimalneWynagrodzenie * 0.75m);
+			var mnoznikMinimalnego = Miesiac.Year == 2025 ? 0.75m : 1m;
+			PodstawaZdrowotne = Math.Max(dochod, minimalneWynagrodzenie * mnoznikMinimalnego);
 			SkladkaZdrowotna = (PodstawaZdrowotne * 0.09m).Zaokragl();
 		}
 
