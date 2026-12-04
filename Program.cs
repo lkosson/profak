@@ -16,11 +16,19 @@ public static class Program
 			Wyglad.ZaladujDomyslny();
 			CultureInfo.CurrentCulture = new System.Globalization.CultureInfo("pl-PL");
 			Baza.UstalSciezkeBazy();
+#if SQLSERVER
+			Task? przygotowanieBazy = null;
+#else
+			// W typowym przypadku (istniejąca baza, bez pytań przy pierwszym uruchomieniu) baza jest przygotowywana
+			// (kopia, migracje, model EF) w tle, równolegle z inicjalizacją interfejsu.
+			var przygotowanieBazy = PierwszyStartBaza.CzyBazaGotowa() ? Task.Run(Baza.Przygotuj) : null;
+#endif
 			Interfejs.Przygotuj();
 #if !SQLSERVER
-			if (!PierwszyStartBaza.Uruchom()) return;
+			if (przygotowanieBazy == null && !PierwszyStartBaza.Uruchom()) return;
 #endif
-			Baza.Przygotuj();
+			if (przygotowanieBazy != null) przygotowanieBazy.GetAwaiter().GetResult();
+			else Baza.Przygotuj();
 			Wyglad.WczytajZBazy();
 
 			if (args.Length > 0)
