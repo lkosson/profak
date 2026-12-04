@@ -544,7 +544,13 @@ partial class FakturaEdytor : Edytor<Faktura>
 		base.PrzygotujRekord(rekord);
 		if (rekord.WalutaRef.IsNull) rekord.WalutaRef = Kontekst.Baza.Waluty.FirstOrDefault(waluta => waluta.CzyDomyslna);
 		if (rekord.SposobPlatnosciRef.IsNull && rekord.CzySprzedaz) UstawSposobPlatnosci(rekord, Kontekst.Baza.SposobyPlatnosci.FirstOrDefault(sposobPlatnosci => sposobPlatnosci.CzyDomyslny));
-		if (rekord.SprzedawcaRef.IsNull && rekord.CzySprzedaz) UstawSprzedawce(rekord, Kontekst.Baza.Kontrahenci.FirstOrDefault(kontrahent => kontrahent.CzyPodmiot && !kontrahent.CzyArchiwalny));
+		if (rekord.SprzedawcaRef.IsNull && rekord.CzySprzedaz)
+		{
+			// Rachunek już obecny na rekordzie (np. skopiowany przez "Wystaw podobną") ma pierwszeństwo przed rachunkiem z karty sprzedawcy.
+			var (rachunekBankowy, nazwaBanku) = (rekord.RachunekBankowy, rekord.NazwaBanku);
+			UstawSprzedawce(rekord, Kontekst.Baza.Kontrahenci.FirstOrDefault(kontrahent => kontrahent.CzyPodmiot && !kontrahent.CzyArchiwalny));
+			if (!String.IsNullOrWhiteSpace(rachunekBankowy)) (rekord.RachunekBankowy, rekord.NazwaBanku) = (rachunekBankowy, nazwaBanku);
+		}
 		if (rekord.NabywcaRef.IsNull && rekord.CzyZakup) UstawNabywce(rekord, Kontekst.Baza.Kontrahenci.FirstOrDefault(kontrahent => kontrahent.CzyPodmiot && !kontrahent.CzyArchiwalny));
 		if (rekord.CzyZakup)
 		{
