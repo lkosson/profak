@@ -163,14 +163,12 @@ public class ZaliczkaPit : Rekord<ZaliczkaPit>
 			Przeniesiony = poprzedniaZaliczka.DoPrzeniesienia;
 		}
 
-		if (Podatek < 0)
+		DoWplaty = Podatek - Przeniesiony;
+		if (DoWplaty < 0)
 		{
-			DoPrzeniesienia = -Podatek;
-			Podatek = 0;
-		}
-		else
-		{
-			DoWplaty = Podatek;
+			DoPrzeniesienia = -DoWplaty;
+			DoWplaty = 0;
+			if (Podatek < 0) Podatek = 0;
 		}
 	}
 }
