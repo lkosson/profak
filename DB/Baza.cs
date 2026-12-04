@@ -70,7 +70,14 @@ public class Baza : DbContext
 #else
 		using var baza = new DB.Baza();
 #endif
+#if DEBUG || DEBUG_AVALONIA || DEBUG_QUESTPDF
+		// Pełne Migrate() także bez nowych migracji - sprawdza zgodność modelu z migracjami (PendingModelChangesWarning).
 		baza.Database.Migrate();
+#else
+		// Migrate() bez oczekujących migracji i tak buduje model design-time, porównuje go ze snapshotem
+		// i zapisuje do bazy blokadę migracji, co przy każdym uruchomieniu kosztuje ok. 0,2-0,3 s.
+		if (baza.Database.GetPendingMigrations().Any()) baza.Database.Migrate();
+#endif
 		DaneStartowe.Zaladuj(baza);
 	}
 
