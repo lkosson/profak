@@ -1,6 +1,7 @@
 ﻿#define nLOG_SQL
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 
 namespace ProFak.DB;
 
@@ -64,6 +65,9 @@ public class Baza : DbContext
 
 	public static void Przygotuj()
 	{
+#if !SQLSERVER && (DEBUG || DEBUG_AVALONIA || DEBUG_QUESTPDF)
+		SprawdzModelSkompilowany();
+#endif
 		WykonajAutomatycznaKopieBazy();
 #if SQLSERVER
 		using var baza = new DB.BazaSqlServer();
@@ -73,6 +77,28 @@ public class Baza : DbContext
 		baza.Database.Migrate();
 		DaneStartowe.Zaladuj(baza);
 	}
+
+#if !SQLSERVER && (DEBUG || DEBUG_AVALONIA || DEBUG_QUESTPDF)
+	private static void SprawdzModelSkompilowany()
+	{
+		using var baza = new Baza();
+		// MigrationsModelDiffer nie porównuje modelu skompilowanego (brak danych design-time),
+		// więc porównujemy opis struktury: tabele, kolumny, typy, klucze obce, nawigacje i indeksy.
+		static string Opis(Microsoft.EntityFrameworkCore.Metadata.IModel model) => String.Join("\n", model.GetEntityTypes()
+			.SelectMany(encja => encja.GetProperties().Select(p => $"{encja.Name}.{p.Name} {p.ClrType} {p.GetColumnName()} {p.IsNullable} {p.GetMaxLength()} {p.GetValueConverter()?.GetType()}")
+				.Concat(encja.GetForeignKeys().Select(fk => $"{encja.Name} FK {String.Join(",", fk.Properties.Select(p => p.Name))} -> {fk.PrincipalEntityType.Name} {fk.DeleteBehavior}"))
+				.Concat(encja.GetNavigations().Select(n => $"{encja.Name} nawigacja {n.Name}"))
+				.Concat(encja.GetIndexes().Select(i => $"{encja.Name} indeks {String.Join(",", i.Properties.Select(p => p.Name))} {i.IsUnique}"))
+				.Prepend($"{encja.Name} tabela {encja.GetTableName()}"))
+			.Order());
+
+		var skompilowany = baza.GetService<IModelRuntimeInitializer>().Initialize(Skompilowany.BazaModel.Instance, designTime: false);
+		if (Opis(skompilowany) != Opis(baza.Model))
+			throw new InvalidOperationException("Skompilowany model bazy (DB/Skompilowany) jest nieaktualny. Wygeneruj go ponownie:\n"
+				+ "dotnet ef dbcontext optimize --configuration Release-linux --context Baza --output-dir DB/Skompilowany --namespace ProFak.DB.Skompilowany\n"
+				+ "i usuń wygenerowany plik BazaAssemblyAttributes.cs.");
+	}
+#endif
 
 	private static void WykonajAutomatycznaKopieBazy()
 	{
@@ -176,6 +202,11 @@ public class Baza : DbContext
 		optionsBuilder.UseSqlServer(parametryPolaczenia);
 #else
 		optionsBuilder.UseSqlite(parametryPolaczenia, opts => opts.CommandTimeout(5));
+#if !(DEBUG || DEBUG_AVALONIA || DEBUG_QUESTPDF)
+		// Model wygenerowany przez "dotnet ef dbcontext optimize" (DB/Skompilowany) zamiast budowania go
+		// z OnModelCreating przy każdym uruchomieniu. Zgodność sprawdza SprawdzModelSkompilowany() w Debug.
+		optionsBuilder.UseModel(Skompilowany.BazaModel.Instance);
+#endif
 #endif
 #if LOG_SQL
 		optionsBuilder.EnableSensitiveDataLogging();
