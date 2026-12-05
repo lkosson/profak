@@ -12,6 +12,8 @@ class Interfejs
 		Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
 		Application.EnableVisualStyles();
 		Application.SetCompatibleTextRenderingDefault(false);
+		using var form = new Form();
+		form.Handle.ToString();
 	}
 }
 #endif
