@@ -157,6 +157,8 @@ public class Faktura : Rekord<Faktura>
 
 	public IComparable NumerSegmenty => String.Join('/', Numer.Split('/', '-').Where(fragment => !String.IsNullOrWhiteSpace(fragment)).Select(fragment => Regex.IsMatch(fragment, @"\d+") ? fragment.PadLeft(20, '0') : fragment.PadRight(20, ' ')));
 
+	public DateTime DataKursuNBP => DniWolneOdPracy.OstatniDzienRoboczy(DataSprzedazy.Date.AddDays(-1));
+
 	public string XMLKSeFFmt
 	{
 		get
