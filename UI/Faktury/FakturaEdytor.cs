@@ -137,7 +137,7 @@ partial class FakturaEdytor : Edytor<Faktura>
 		kontroler.Slownik<SkutekKorekty>(comboBoxSkutekKorekty);
 
 		kontroler.Powiazanie(textBoxNumer, faktura => faktura.Numer);
-		kontroler.Powiazanie(comboBoxWaluta, faktura => faktura.WalutaRef);
+		kontroler.Powiazanie(comboBoxWaluta, faktura => faktura.WalutaRef, ustawWartosc: UstawWalute);
 		kontroler.Powiazanie(numericUpDownKurs, faktura => faktura.KursWaluty, KursZmieniony);
 
 		kontroler.Powiazanie(comboBoxNIPSprzedawcy, faktura => faktura.NIPSprzedawcy);
@@ -324,7 +324,7 @@ partial class FakturaEdytor : Edytor<Faktura>
 			Kontekst, comboBoxWaluta, buttonWaluta,
 			Kontekst.Baza.Waluty.OrderBy(waluta => waluta.Nazwa).ToList,
 			waluta => waluta.Skrot,
-			UstawWalute,
+			delegate { },
 			Spisy.Waluty)
 			.Zainstaluj();
 
@@ -427,14 +427,16 @@ partial class FakturaEdytor : Edytor<Faktura>
 		kontroler.AktualizujKontrolki();
 	}
 
-	private void UstawWalute(Waluta? waluta)
+	private void UstawWalute(Faktura rekord, Ref<Waluta> walutaRef)
 	{
+		if (rekord.WalutaRef == walutaRef) return;
+		rekord.WalutaRef = walutaRef;
+		var waluta = Kontekst.Baza.ZnajdzLubNull(Rekord.WalutaRef);
 		if (waluta == null) return;
-		if (Rekord == null) return;
 		numericUpDownKurs.Enabled = !waluta.CzyDomyslna;
 		buttonKurs.Enabled = !waluta.CzyDomyslna;
 		if (waluta.CzyDomyslna && Rekord.KursWaluty != 1) numericUpDownKurs.Value = 1;
-		/*
+
 		var rachunekWaluty = Kontekst.Baza.RachunkiKontrahentow
 			.Where(rachunekKontrahenta => rachunekKontrahenta.KontrahentId == Rekord.SprzedawcaId && rachunekKontrahenta.WalutaId == waluta.Id)
 			.FirstOrDefault();
@@ -444,7 +446,6 @@ partial class FakturaEdytor : Edytor<Faktura>
 			Rekord.NazwaBanku = rachunekWaluty.NazwaBanku;
 			kontroler.AktualizujKontrolki();
 		}
-		*/
 	}
 
 	private bool UstawSposobPlatnosci(Faktura rekord, SposobPlatnosci? sposobPlatnosci)
