@@ -9,6 +9,12 @@ partial class FakturaEdytor : Edytor<Faktura>
 	private const string DymekKursu = "Pobierz kurs z NBP";
 	// Data sprzedaży, dla której kurs waluty na fakturze uznajemy za aktualny (null do czasu RekordGotowy)
 	private DateTime? dataSprzedazyKursu;
+	// Waluta faktury po wczytaniu rekordu (null do czasu RekordGotowy). Porównywana dopiero przy zapisie -
+	// słownik walut zgłasza w trakcie edycji także wartości chwilowe (np. pierwszą pozycję listy przy
+	// tworzeniu uchwytu kontrolki w WinForms), więc zdarzenia nie mówią, czy użytkownik zmienił walutę.
+	private Ref<Waluta>? walutaPoczatkowa;
+	private bool czyNowaFaktura;
+	private decimal kursPoczatkowy;
 
 	private readonly TText labelRodzaj;
 	private readonly TTextBox textBoxNumer;
@@ -434,17 +440,6 @@ partial class FakturaEdytor : Edytor<Faktura>
 		numericUpDownKurs.Enabled = !waluta.CzyDomyslna;
 		buttonKurs.Enabled = !waluta.CzyDomyslna;
 		if (waluta.CzyDomyslna && Rekord.KursWaluty != 1) numericUpDownKurs.Value = 1;
-		/*
-		var rachunekWaluty = Kontekst.Baza.RachunkiKontrahentow
-			.Where(rachunekKontrahenta => rachunekKontrahenta.KontrahentId == Rekord.SprzedawcaId && rachunekKontrahenta.WalutaId == waluta.Id)
-			.FirstOrDefault();
-		if (rachunekWaluty != null)
-		{
-			Rekord.RachunekBankowy = rachunekWaluty.NumerRachunku;
-			Rekord.NazwaBanku = rachunekWaluty.NazwaBanku;
-			kontroler.AktualizujKontrolki();
-		}
-		*/
 	}
 
 	private bool UstawSposobPlatnosci(Faktura rekord, SposobPlatnosci? sposobPlatnosci)
@@ -504,8 +499,19 @@ partial class FakturaEdytor : Edytor<Faktura>
 		if (Rekord == null || Kontekst == null || dataSprzedazyKursu == null) return false;
 		waluta = Kontekst.Baza.ZnajdzLubNull(Rekord.WalutaRef);
 		if (waluta == null || waluta.CzyDomyslna) return false;
-		return DzienTabeliKursu(Rekord.DataSprzedazy) != DzienTabeliKursu(dataSprzedazyKursu.Value);
+		return DzienTabeliKursu(Rekord.DataSprzedazy) != DzienTabeliKursu(dataSprzedazyKursu.Value) || CzyWalutaZmienionaBezKursu() || CzyNowaFakturaBezKursu();
 	}
+
+	/// <summary>
+	/// Kurs nie zmienił się od wczytania rekordu, a waluta została zmieniona (np. z PLN na EUR) albo faktura jest nowa
+	/// (np. "Wystaw podobną" kopiuje kurs z faktury źródłowej). Porównywany jest tylko stan po wczytaniu i przy
+	/// zapisie, bo słownik walut zgłasza w trakcie edycji także wartości chwilowe.
+	/// </summary>
+	private bool CzyWalutaZmienionaBezKursu()
+		=> walutaPoczatkowa != null && Rekord.WalutaRef != walutaPoczatkowa.Value && Rekord.KursWaluty == kursPoczatkowy;
+
+	private bool CzyNowaFakturaBezKursu()
+		=> walutaPoczatkowa != null && czyNowaFaktura && Rekord.WalutaRef == walutaPoczatkowa.Value && Rekord.KursWaluty == kursPoczatkowy;
 
 	private void SprawdzAktualnoscKursu()
 	{
@@ -532,7 +538,10 @@ partial class FakturaEdytor : Edytor<Faktura>
 		if (!CzyKursNieaktualny(out var waluta) || waluta == null) return;
 		var dataSprzedazy = Rekord.DataSprzedazy.Date;
 		var dzienTabeli = DzienTabeliKursu(dataSprzedazy);
-		if (!OknoKomunikatu.PytanieTakNie($"Data sprzedaży została zmieniona z {dataSprzedazyKursu:d} na {dataSprzedazy:d}, ale kurs waluty {waluta.Skrot} ({Rekord.KursWaluty}) pozostał bez zmian.\n\nPobrać kurs średni NBP z dnia {dzienTabeli:d}?")) return;
+		var powod = CzyWalutaZmienionaBezKursu() ? $"Waluta faktury została zmieniona na {waluta.Skrot}, ale kurs waluty ({Rekord.KursWaluty}) pozostał bez zmian."
+			: CzyNowaFakturaBezKursu() ? $"Kurs waluty {waluta.Skrot} ({Rekord.KursWaluty}) nie był aktualizowany dla tej faktury (np. został skopiowany z innej faktury)."
+			: $"Data sprzedaży została zmieniona z {dataSprzedazyKursu:d} na {dataSprzedazy:d}, ale kurs waluty {waluta.Skrot} ({Rekord.KursWaluty}) pozostał bez zmian.";
+		if (!OknoKomunikatu.PytanieTakNie($"{powod}\n\nPobrać kurs średni NBP z dnia {dzienTabeli:d}?")) return;
 		try
 		{
 			var kurs = Rekord.KursWaluty;
@@ -548,9 +557,30 @@ partial class FakturaEdytor : Edytor<Faktura>
 	protected override void PrzygotujRekord(Faktura rekord)
 	{
 		base.PrzygotujRekord(rekord);
-		if (rekord.WalutaRef.IsNull) rekord.WalutaRef = Kontekst.Baza.Waluty.FirstOrDefault(waluta => waluta.CzyDomyslna);
+		var czyBezWaluty = rekord.WalutaRef.IsNull;
+		if (czyBezWaluty) rekord.WalutaRef = Kontekst.Baza.Waluty.FirstOrDefault(waluta => waluta.CzyDomyslna);
 		if (rekord.SposobPlatnosciRef.IsNull && rekord.CzySprzedaz) UstawSposobPlatnosci(rekord, Kontekst.Baza.SposobyPlatnosci.FirstOrDefault(sposobPlatnosci => sposobPlatnosci.CzyDomyslny));
-		if (rekord.SprzedawcaRef.IsNull && rekord.CzySprzedaz) UstawSprzedawce(rekord, Kontekst.Baza.Kontrahenci.FirstOrDefault(kontrahent => kontrahent.CzyPodmiot && !kontrahent.CzyArchiwalny));
+		if (rekord.SprzedawcaRef.IsNull && rekord.CzySprzedaz)
+		{
+			// Rachunek już obecny na rekordzie (np. skopiowany przez "Wystaw podobną") ma pierwszeństwo przed rachunkiem z karty sprzedawcy.
+			var (rachunekBankowy, nazwaBanku) = (rekord.RachunekBankowy, rekord.NazwaBanku);
+			UstawSprzedawce(rekord, Kontekst.Baza.Kontrahenci.FirstOrDefault(kontrahent => kontrahent.CzyPodmiot && !kontrahent.CzyArchiwalny));
+			if (!String.IsNullOrWhiteSpace(rachunekBankowy)) (rekord.RachunekBankowy, rekord.NazwaBanku) = (rachunekBankowy, nazwaBanku);
+		}
+		// Nowa faktura sprzedaży bez ustalonej waluty: waluta zgodna z podstawionym rachunkiem sprzedawcy,
+		// jeśli w słowniku rachunków sprzedawcy jest on przypisany do waluty.
+		if (czyBezWaluty && rekord.CzySprzedaz && rekord.SprzedawcaRef.IsNotNull && !String.IsNullOrWhiteSpace(rekord.RachunekBankowy))
+		{
+			var walutaRachunku = Kontekst.Baza.RachunkiKontrahentow
+				.Where(rachunekKontrahenta => rachunekKontrahenta.KontrahentId == rekord.SprzedawcaRef.Id && rachunekKontrahenta.WalutaId != null)
+				.AsEnumerable()
+				.FirstOrDefault(rachunekKontrahenta => TenSamRachunek(rachunekKontrahenta.NumerRachunku, rekord.RachunekBankowy))?.WalutaRef;
+			if (walutaRachunku != null)
+			{
+				rekord.WalutaRef = walutaRachunku.Value;
+				if (rekord.KursWaluty == 0) rekord.KursWaluty = 1; // jak po przełączeniu z waluty domyślnej; przy zapisie pojawi się pytanie o kurs NBP
+			}
+		}
 		if (rekord.NabywcaRef.IsNull && rekord.CzyZakup) UstawNabywce(rekord, Kontekst.Baza.Kontrahenci.FirstOrDefault(kontrahent => kontrahent.CzyPodmiot && !kontrahent.CzyArchiwalny));
 		if (rekord.CzyZakup)
 		{
@@ -565,6 +595,11 @@ partial class FakturaEdytor : Edytor<Faktura>
 		UstawRazem();
 		UstawDostepnoscRachunkowKontrahenta();
 		dataSprzedazyKursu = Rekord.DataSprzedazy.Date;
+		walutaPoczatkowa = Rekord.WalutaRef;
+		kursPoczatkowy = Rekord.KursWaluty;
+		// Nowy rekord jest zapisywany w transakcji jeszcze przed otwarciem edytora (DodajRekordAkcja.UtworzRekord),
+		// więc o nowej fakturze świadczy brak numeru - numer nadaje dopiero ZakonczWystawianie przy zapisie.
+		czyNowaFaktura = String.IsNullOrWhiteSpace(Rekord.Numer);
 		wplaty.Spis.FakturaRef = Rekord;
 		wplaty.Spis.Kontekst = Kontekst;
 		pozycjeFaktury.Spis.FakturaRef = Rekord;
@@ -761,9 +796,68 @@ Mechanizm podzielonej płatności lub Split payment
 
 Pozostałe elementy tekstowe zostaną przekazane jako dodatkowy opis.";
 
+	/// <summary>
+	/// Przy zapisie faktury sprzedaży - nowej albo ze zmienioną walutą - jeśli na fakturze jest rachunek sprzedawcy
+	/// innej waluty (albo nie ma rachunku), pyta, czy podstawić rachunek sprzedawcy dla waluty faktury. Ponowny zapis
+	/// istniejącej faktury bez zmiany waluty o nic nie pyta. Znane rachunki to rachunki
+	/// ze słownika rachunków sprzedawcy (z przypisaną walutą) oraz rachunek z karty sprzedawcy, traktowany jako
+	/// rachunek waluty domyślnej. Rachunek nowej waluty (np. wybrany przyciskiem), rachunek spoza tych źródeł
+	/// i rachunek ze słownika bez przypisanej waluty nie są ruszane. Bez potwierdzenia nic się nie zmienia.
+	/// </summary>
+	private void PrzypomnijORachunku()
+	{
+		if (walutaPoczatkowa == null || !Rekord.CzySprzedaz || Rekord.SprzedawcaRef.IsNull) return;
+		if (!czyNowaFaktura && Rekord.WalutaRef == walutaPoczatkowa.Value) return;
+		var waluta = Kontekst.Baza.ZnajdzLubNull(Rekord.WalutaRef);
+		var sprzedawca = Kontekst.Baza.ZnajdzLubNull(Rekord.SprzedawcaRef);
+		if (waluta == null || sprzedawca == null) return;
+		var walutaDomyslna = Kontekst.Baza.Waluty.FirstOrDefault(w => w.CzyDomyslna);
+
+		// (numer, nazwa banku, waluta) - najpierw słownik, potem rachunek z karty sprzedawcy jako rachunek waluty domyślnej
+		var znane = Kontekst.Baza.RachunkiKontrahentow
+			.Where(rachunekKontrahenta => rachunekKontrahenta.KontrahentId == sprzedawca.Id)
+			.AsEnumerable()
+			.Select(rachunekKontrahenta => (Numer: rachunekKontrahenta.NumerRachunku, Bank: rachunekKontrahenta.NazwaBanku, WalutaId: rachunekKontrahenta.WalutaId))
+			.ToList();
+		if (!String.IsNullOrWhiteSpace(sprzedawca.RachunekBankowy) && walutaDomyslna != null && !znane.Any(znany => TenSamRachunek(znany.Numer, sprzedawca.RachunekBankowy)))
+			znane.Add((sprzedawca.RachunekBankowy, sprzedawca.NazwaBanku, walutaDomyslna.Id));
+
+		var rachunkiWaluty = znane.Where(znany => znany.WalutaId == waluta.Id).ToList();
+		if (rachunkiWaluty.Count == 0) return;
+		if (rachunkiWaluty.Any(znany => TenSamRachunek(znany.Numer, Rekord.RachunekBankowy))) return;
+
+		var czyPusty = String.IsNullOrWhiteSpace(Rekord.RachunekBankowy);
+		if (!czyPusty)
+		{
+			var biezacy = znane.FirstOrDefault(znany => TenSamRachunek(znany.Numer, Rekord.RachunekBankowy));
+			if (biezacy.Numer == null || biezacy.WalutaId == null) return; // spoza słownika i karty albo bez waluty
+		}
+
+		var proponowany = rachunkiWaluty[0];
+		var opisBiezacego = czyPusty ? "nie ma numeru rachunku" : $"jest rachunek {Rekord.RachunekBankowy} przypisany do innej waluty";
+		var inne = rachunkiWaluty.Count > 1 ? "\n\nSprzedawca ma więcej niż jeden rachunek w tej walucie - inny możesz wybrać przyciskiem obok numeru rachunku." : "";
+		if (!OknoKomunikatu.PytanieTakNie($"Faktura jest w walucie {waluta.Skrot}, a na fakturze {opisBiezacego}.\n\nPodstawić rachunek {proponowany.Numer} ({proponowany.Bank}) przypisany do waluty {waluta.Skrot}?{inne}")) return;
+		Rekord.RachunekBankowy = proponowany.Numer;
+		Rekord.NazwaBanku = proponowany.Bank;
+	}
+
+	private static bool TenSamRachunek(string? a, string? b)
+	{
+		var na = NormalizujRachunek(a);
+		return na.Length > 0 && na == NormalizujRachunek(b);
+	}
+
+	// Tylko litery i cyfry, wielkie litery; polski numer z prefiksem "PL" porównywany bez prefiksu.
+	private static string NormalizujRachunek(string? numer)
+	{
+		var znaki = new string((numer ?? "").Where(Char.IsLetterOrDigit).ToArray()).ToUpperInvariant();
+		return znaki.Length == 28 && znaki.StartsWith("PL") && znaki.Skip(2).All(Char.IsDigit) ? znaki[2..] : znaki;
+	}
+
 	public override void KoniecEdycji()
 	{
 		PrzypomnijOKursie();
+		PrzypomnijORachunku();
 		Rekord.PoprawNumeracjePozycji(Kontekst.Baza);
 		base.KoniecEdycji();
 	}

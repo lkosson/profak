@@ -331,6 +331,7 @@ public class Faktura : Rekord<Faktura>
 		korekta.NazwaNabywcy = bazowa.NazwaNabywcy;
 		korekta.DaneNabywcy = bazowa.DaneNabywcy;
 		korekta.RachunekBankowy = bazowa.RachunekBankowy;
+		korekta.NazwaBanku = bazowa.NazwaBanku;
 		korekta.UwagiPubliczne = bazowa.UwagiPubliczne;
 		korekta.KursWaluty = bazowa.KursWaluty;
 		korekta.OpisSposobuPlatnosci = bazowa.OpisSposobuPlatnosci;
@@ -445,6 +446,7 @@ public class Faktura : Rekord<Faktura>
 			nowaFaktura.NabywcaRef = NabywcaRef;
 		}
 		nowaFaktura.RachunekBankowy = RachunekBankowy;
+		nowaFaktura.NazwaBanku = NazwaBanku;
 		nowaFaktura.UwagiPubliczne = UwagiPubliczne;
 		nowaFaktura.UwagiWewnetrzne = UwagiWewnetrzne;
 		nowaFaktura.KursWaluty = KursWaluty;
