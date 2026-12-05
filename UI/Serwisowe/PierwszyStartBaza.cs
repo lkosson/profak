@@ -223,40 +223,26 @@ class PierwszyStartBaza : Dialog
 		labelStatus.Text = (string?)e.UserState ?? "";
 	}
 
-	private static bool? pierwszeUruchomienieWersjiPrzenosnej;
-	private static string PlikPierwszegoUruchomienia => Path.Combine(DB.Baza.LokalnyKatalog, ZnacznikPierwszegoUruchomienia);
-
-	private static bool PierwszeUruchomienieWersjiPrzenosnej()
+	public static bool Uruchom()
 	{
-		if (pierwszeUruchomienieWersjiPrzenosnej.HasValue) return pierwszeUruchomienieWersjiPrzenosnej.Value;
-		pierwszeUruchomienieWersjiPrzenosnej = false;
-		if (!File.Exists(PlikPierwszegoUruchomienia))
+		var pierwszeUruchomienieWersjiPrzenosnej = false;
+		var plikPierwszegoUruchomienia = Path.Combine(DB.Baza.LokalnyKatalog, ZnacznikPierwszegoUruchomienia);
+		if (!File.Exists(plikPierwszegoUruchomienia))
 		{
 			try
 			{
-				File.WriteAllText(PlikPierwszegoUruchomienia, "Ten plik jest znacznikiem, że program był już uruchamiany z tego katalogu.\r\nUsuń go, jeśli chcesz móc ponownie wybrać lokalizację bazy danych.");
+				File.WriteAllText(plikPierwszegoUruchomienia, "Ten plik jest znacznikiem, że program był już uruchamiany z tego katalogu.\r\nUsuń go, jeśli chcesz móc ponownie wybrać lokalizację bazy danych.");
 				pierwszeUruchomienieWersjiPrzenosnej = true;
 			}
 			catch
 			{
 			}
 		}
-		return pierwszeUruchomienieWersjiPrzenosnej.Value;
-	}
-
-	/// <summary>
-	/// Czy można od razu korzystać z istniejącej bazy, bez pytań i okna wyboru bazy (nie wymaga interfejsu użytkownika).
-	/// </summary>
-	public static bool CzyBazaGotowa() => File.Exists(DB.Baza.Sciezka) && !PierwszeUruchomienieWersjiPrzenosnej();
-
-	public static bool Uruchom()
-	{
-		if (CzyBazaGotowa()) return true;
-		var pierwszeUruchomienieWersjiPrzenosnej = PierwszeUruchomienieWersjiPrzenosnej();
-		var plikPierwszegoUruchomienia = PlikPierwszegoUruchomienia;
 
 		if (File.Exists(DB.Baza.Sciezka))
 		{
+			if (!pierwszeUruchomienieWersjiPrzenosnej) return true;
+			Interfejs.Przygotuj();
 			var ret = OknoKomunikatu.PytanieTakNieAnuluj($"Została znaleziona istniejąca baza danych: {DB.Baza.Sciezka}\n\nCzy chcesz jej użyć?", domyslnie: true);
 			if (ret is true) return true;
 			if (ret is null)
@@ -266,6 +252,7 @@ class PierwszyStartBaza : Dialog
 			}
 		}
 
+		Interfejs.Przygotuj();
 		using var kontekst = new Kontekst();
 		using var pierwszyStart = new PierwszyStartBaza(kontekst);
 		pierwszyStart.Pokaz();

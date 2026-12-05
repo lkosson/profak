@@ -19,6 +19,7 @@ class Interfejs
 
 	public static void Przygotuj()
 	{
+		if (application != null) return;
 		var appBuilder = AppBuilder.Configure<Application>().UsePlatformDetect().SetupWithoutStarting();
 		application = appBuilder.Instance!;
 		application.Styles.Add(new SimpleTheme());
