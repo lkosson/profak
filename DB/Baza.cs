@@ -52,9 +52,11 @@ public class Baza : DbContext
 	public Baza(string? sciezka)
 	{
 		parametryPolaczenia = PrzygotujParametryPolaczenia(sciezka ?? Sciezka);
-		// IdentityResolution potrzebne, żeby dało się jednocześnie skasować dwie faktury z dołączoną taką samą walutą;
-		// bez tego RemoveRange próbuje dodać dwie takie same waluty do konktekstu i wywala się na duplikacji.
-		ChangeTracker.QueryTrackingBehavior = QueryTrackingBehavior.NoTrackingWithIdentityResolution;
+		// Bez rozwiązywania tożsamości ten sam rekord dołączony przez Include (np. waluta kilku faktur) to osobne obiekty.
+		// Nie przeszkadza to, bo rekordy porównują się po Id (Rekord<T>.Equals), a Zapisz/Usun dołączają do kontekstu
+		// tylko wskazane rekordy, bez obiektów z nimi powiązanych.
+		// Nawigacje wypełnia tylko Include - EF nie łączy ze sobą rekordów pobranych tym samym zapytaniem.
+		ChangeTracker.QueryTrackingBehavior = QueryTrackingBehavior.NoTracking;
 	}
 
 	public Baza()
@@ -259,7 +261,11 @@ public class Baza : DbContext
 	public void Usun<TRekord>(IEnumerable<TRekord> rekordy)
 		where TRekord : Rekord<TRekord>
 	{
-		Set<TRekord>().RemoveRange(rekordy);
+		// Jak w Usun(object): stan ustawiany tylko dla usuwanych rekordów. RemoveRange dołączałby do kontekstu cały graf
+		// (walutę, kontrahenta, pozycje...), w którym ten sam rekord może wystąpić jako kilka obiektów o tym samym kluczu.
+		// Powiązane rekordy obsługuje baza (ON DELETE CASCADE / SET NULL / RESTRICT), jedno SaveChanges dla wszystkich rekordów.
+		foreach (var rekord in rekordy)
+			Entry(rekord).State = EntityState.Deleted;
 		ZapiszZmiany();
 	}
 
