@@ -11,8 +11,6 @@
     <ProFakQuestPDF>true</ProFakQuestPDF>
 
     <TargetFramework>net10.0</TargetFramework>
-    <!-- Kod prekompilowany przy publikacji zamiast kompilacji JIT przy każdym uruchomieniu: start programu ok. 40% szybszy. -->
-    <PublishReadyToRun>true</PublishReadyToRun>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)' == 'Release' Or '$(Configuration)' == 'Debug'">
@@ -53,6 +51,7 @@
     <ApplicationIcon>ikona.ico</ApplicationIcon>
     <Version>1.21.1</Version>
     <PublishDir>bin\Publish</PublishDir>
+    <PublishReadyToRun>true</PublishReadyToRun>
   </PropertyGroup>
 
   <PropertyGroup>
