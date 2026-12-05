@@ -34,6 +34,7 @@ deb=profak_$wersja
 rozmiar=`du -ks tmp/bin | cut -f 1`
 mkdir -p deb/$deb/opt/profak/
 cp -r ../Instalator/deb/* deb/$deb
+chmod 0777 deb/$deb/var/lib/ProFak
 sed -i "s/VERSION/$wersja/" deb/$deb/DEBIAN/control
 sed -i "s/SIZE/$rozmiar/" deb/$deb/DEBIAN/control
 sed -i "s/VERSION/$wersja/" deb/$deb/usr/share/applications/profak.desktop

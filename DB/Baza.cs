@@ -11,7 +11,7 @@ public class Baza : DbContext
 	public static string NazwaOdnosnikaDoBazy => "baza.txt";
 	public static string NazwaKataloguKopiiZapasowych => "Kopie zapasowe";
 	public static string PrywatnyKatalog => Environment.GetFolderPath(OperatingSystem.IsLinux() ? Environment.SpecialFolder.LocalApplicationData : Environment.SpecialFolder.ApplicationData);
-	public static string PublicznyKatalog => Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
+	public static string PublicznyKatalog => OperatingSystem.IsLinux() ? "/var/lib" : Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
 	public static string LokalnyKatalog => Directory.Exists(LokalnyKatalogPietroWyzej) ? LokalnyKatalogPietroWyzej : Path.GetDirectoryName(Environment.ProcessPath)!;
 	public static string LokalnyKatalogPietroWyzej => Path.Combine(Path.GetDirectoryName(Environment.ProcessPath)!, "../data");
 	public static string PrywatnaSciezka => Path.Combine(PrywatnyKatalog, NazwaKataloguProgramu, NazwaPlikuBazy);
