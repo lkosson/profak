@@ -1,2 +1,2 @@
 #!/usr/bin/env bash
-/opt/profak/ProFak $*
+/usr/lib/profak/ProFak $@

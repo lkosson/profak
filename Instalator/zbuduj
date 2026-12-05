@@ -32,13 +32,13 @@ tar --transform "s+tmp+ProFak+" --owner=0 --group=0 -zcvf ProFak-$wersja-linux.t
 
 deb=profak_$wersja
 rozmiar=`du -ks tmp/bin | cut -f 1`
-mkdir -p deb/$deb/opt/profak/
+mkdir -p deb/$deb/usr/lib/profak/
 cp -r ../Instalator/deb/* deb/$deb
 chmod 0777 deb/$deb/var/lib/ProFak
 sed -i "s/VERSION/$wersja/" deb/$deb/DEBIAN/control
 sed -i "s/SIZE/$rozmiar/" deb/$deb/DEBIAN/control
 sed -i "s/VERSION/$wersja/" deb/$deb/usr/share/applications/profak.desktop
-cp -r tmp/bin/* deb/$deb/opt/profak/
+cp -r tmp/bin/* deb/$deb/usr/lib/profak/
 cd deb
 dpkg-deb --root-owner-group --build $deb
 mv $deb.deb ../
