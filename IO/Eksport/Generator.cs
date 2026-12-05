@@ -70,13 +70,17 @@ public class Generator
 			zawartosc.PlikId = null;
 		}
 
-		var fakturyDoOdpiecia = baza.Faktury.Where(faktura => faktura.FakturaKorygowanaId != null || faktura.FakturaKorygujacaId != null).ToList();
+		var fakturyDoOdpiecia = baza.Faktury.Where(faktura => faktura.FakturaKorygowanaId != null || faktura.FakturaKorygujacaId != null || faktura.FakturaPierwotnaId != null || faktura.FakturaRozliczeniowaId != null).ToList();
 		foreach (var faktura in fakturyDoOdpiecia)
 		{
 			faktura.FakturaKorygowana = null;
 			faktura.FakturaKorygujaca = null;
+			faktura.FakturaPierwotna = null;
+			faktura.FakturaRozliczeniowa = null;
 			faktura.FakturaKorygowanaId = null;
 			faktura.FakturaKorygujacaId = null;
+			faktura.FakturaPierwotnaId = null;
+			faktura.FakturaRozliczeniowaId = null;
 		}
 		baza.Zapisz(fakturyDoOdpiecia);
 		baza.Usun<Zawartosc>();
