@@ -14,7 +14,7 @@ public static class Program
 		{
 			Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 			Wyglad.ZaladujDomyslny();
-			CultureInfo.CurrentCulture = new System.Globalization.CultureInfo("pl-PL");
+			CultureInfo.CurrentCulture = new CultureInfo("pl-PL");
 			Baza.UstalSciezkeBazy();
 #if !SQLSERVER
 			if (!PierwszyStartBaza.Uruchom()) return;
@@ -40,14 +40,14 @@ public static class Program
 				return;
 			}
 
-			using (var kontekst = new UI.Kontekst())
+			using (var kontekst = new Kontekst())
 			{
 				var podmiot = kontekst.Baza.Kontrahenci.FirstOrDefault(kontrahent => kontrahent.CzyPodmiot);
 				if (podmiot == null)
 				{
 					OknoKomunikatu.Informacja("Przed rozpoczęciem korzystania z programu należy uzupełnić dane firmy.");
 					var _ = Enumerable.Empty<DB.Kontrahent>();
-					new UI.MojaFirmaAkcja().Uruchom(kontekst, ref _);
+					new MojaFirmaAkcja().Uruchom(kontekst, ref _);
 				}
 			}
 
