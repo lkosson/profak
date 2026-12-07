@@ -285,7 +285,8 @@ public class API : IDisposable
 		var query = new InvoiceExportRequest
 		{
 			Filters = filter,
-			Encryption = encryptionData.EncryptionInfo
+			Encryption = encryptionData.EncryptionInfo,
+			CompressionType = KSeF.Client.Core.Models.Sessions.BatchSession.CompressionType.Zip
 		};
 
 		var exportInitResponse = await UruchomUwzgledniajacLimitAsync(() => ksefClient.ExportInvoicesAsync(query, accessToken.Token, cancellationToken: cancellationToken), cancellationToken);
