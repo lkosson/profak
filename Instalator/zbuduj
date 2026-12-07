@@ -37,7 +37,6 @@ cp -r ../Instalator/deb/* deb/$deb
 chmod 0777 deb/$deb/var/lib/ProFak
 sed -i "s/VERSION/$wersja/" deb/$deb/DEBIAN/control
 sed -i "s/SIZE/$rozmiar/" deb/$deb/DEBIAN/control
-sed -i "s/VERSION/$wersja/" deb/$deb/usr/share/applications/profak.desktop
 cp -r tmp/bin/* deb/$deb/usr/lib/profak/
 cd deb
 dpkg-deb --root-owner-group --build $deb
