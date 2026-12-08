@@ -164,7 +164,7 @@ class Kontrolki
 	{
 		var radioButton = new TRadioButton();
 		radioButton.Margin = new TPadding(3, 3);
-		if (!String.IsNullOrEmpty(etykieta)) radioButton.Content = etykieta;
+		if (!String.IsNullOrEmpty(etykieta)) radioButton.Content = new TText { Text = etykieta, TextWrapping = TextWrapping.Wrap };
 		return radioButton;
 	}
 
