@@ -25,6 +25,7 @@ class PierwszyStartBaza : Dialog
 	private PierwszyStartBaza(Kontekst kontekst)
 		: base("ProFak - Pierwsze uruchomienie", kontekst)
 	{
+		ShowInTaskbar = true;
 		var labelNaglowek1 = Kontrolki.Text("Wygląda na to, że program jeszcze nie był uruchamiany na tym komputerze. Przed rozpoczęciem pracy konieczne jest przygotowanie bazy danych.");
 		var labelNaglowek2 = Kontrolki.Text("Zaznacz jeden z poniższych punktów i kliknij \"Dalej\". Jeśli nie wiesz co wybrać i chcesz po prostu zacząć korzystać z programu, zostaw domyślny wybór bez zmian i kliknij \"Dalej\".");
 		radioButtonNowaPrywatnaBaza = Kontrolki.RadioButton("Utwórz nową, pustą bazę danych, dostępną tylko dla bieżącego użytkownika komputera.");
