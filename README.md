@@ -34,6 +34,8 @@ Aby zainstalować program, pobierz plik `ProFak.msi` ze [strony z najnowszą wer
 
 Możesz też pobrać paczkę `ProFak.zip` i rozpakować ją w dowolnym miejscu. To rozwiązanie jest polecane jeśli chcesz trzymać program na pamięci przenośnej lub dysku sieciowym.
 
+[Wersja na Linuksa](/Materiały/linux.md) jest dostępna jako archiwum `ProFak-X-linux.tar.gz` (wersja przenośna do rozpakowania w dowolnym miejscu), jako paczka `.deb` (dla Debiana, Ubuntu i pochodnych) i w [nieoficjalnych repozytoriach](https://mikolajq.github.io/profak-pakiety/).
+
 Podczas pierwszego uruchomienia programu zostanie wyświetlone okno, w którym można wybrać miejsce, gdzie ma się znajdować baza danych. Jeśli nie wiesz co wybrać, pozostaw wybraną wartość domyślną.
 
 ## Wymagania techniczne
