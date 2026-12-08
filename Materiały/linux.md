@@ -11,7 +11,7 @@ Ze względu na użycie innego mechanizmu generowania wydruków, [własne szablon
 ## Katalogi
 
 Binarki programu są domyślnie instalowane w `/usr/lib/profak`. W zależności od wybranego umiejscowienia bazy danych, pliki trafiają do:
- - `~/.local/share/profak` - dla bazy danych tylko dla bieżącego użytkownika
- - `/var/lib/profak` - dla bazy danych wspólnej dla wszystkich użytkowników
+ - `~/.local/share/ProFak` - dla bazy danych tylko dla bieżącego użytkownika
+ - `/var/lib/ProFak` - dla bazy danych wspólnej dla wszystkich użytkowników
  - `../data` - jeśli istnieje - dla wersji przenośnej
  - `./` - dla wersji przenośnej
