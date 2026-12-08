@@ -4,7 +4,7 @@ Section: editors
 Priority: optional
 Architecture: amd64
 Installed-Size: SIZE
-Depends: libc6 (>=2.16), libstdc++6, zlib1g, libfontconfig1, libicu76, libssl3t64
+Depends: libc6 (>=2.16), libstdc++6, zlib1g, libx11-6, libice6, libsm6, libfontconfig1, libicu | libicu78 | libicu76 | libicu74 | libicu72 | libicu70 | libicu67, libssl3t64 | libssl3, xdg-utils
 Maintainer: Łukasz Kosson <profak@lukasz.kosson.net>
 Description: Prosty program do fakturowania
  Obsługuje KSeF, JPK i podstawową księgowość dla
