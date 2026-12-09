@@ -41,3 +41,5 @@ cp -r tmp/bin/* deb/$deb/usr/lib/profak/
 cd deb
 dpkg-deb --root-owner-group --build $deb
 mv $deb.deb ../
+
+#flatpak-builder --user --force-clean --install-deps-from=flathub build net.kosson.ProFak.yml
