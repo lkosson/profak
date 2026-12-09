@@ -271,9 +271,9 @@ public class Generator
 			else if (dbPodmiot3.Rodzaj == RodzajDodatkowegoPodmiotu.WystawcaFaktury) ksefPodmiot3.Rola = TRolaPodmiotu3.Item5;
 			else if (dbPodmiot3.Rodzaj == RodzajDodatkowegoPodmiotu.DokonującyPłatności) ksefPodmiot3.Rola = TRolaPodmiotu3.Item6;
 			else if (dbPodmiot3.Rodzaj == RodzajDodatkowegoPodmiotu.JSTWystawca) ksefPodmiot3.Rola = TRolaPodmiotu3.Item7;
-			else if (dbPodmiot3.Rodzaj == RodzajDodatkowegoPodmiotu.JSTOdbiorca) ksefPodmiot3.Rola = TRolaPodmiotu3.Item8;
+			else if (dbPodmiot3.Rodzaj == RodzajDodatkowegoPodmiotu.JSTOdbiorca) { ksefPodmiot3.Rola = TRolaPodmiotu3.Item8; ksefFaktura.Podmiot2.JST = FakturaPodmiot2JST.Item1; }
 			else if (dbPodmiot3.Rodzaj == RodzajDodatkowegoPodmiotu.CzłonekGrupyVATWystawca) ksefPodmiot3.Rola = TRolaPodmiotu3.Item9;
-			else if (dbPodmiot3.Rodzaj == RodzajDodatkowegoPodmiotu.CzłonekGrupyVATOdbiorca) ksefPodmiot3.Rola = TRolaPodmiotu3.Item10;
+			else if (dbPodmiot3.Rodzaj == RodzajDodatkowegoPodmiotu.CzłonekGrupyVATOdbiorca) { ksefPodmiot3.Rola = TRolaPodmiotu3.Item10; ksefFaktura.Podmiot2.GV = FakturaPodmiot2GV.Item1; }
 			else if (dbPodmiot3.Rodzaj == RodzajDodatkowegoPodmiotu.Pracownik) ksefPodmiot3.Rola = TRolaPodmiotu3.Item11;
 
 			ksefPodmiot3.DaneIdentyfikacyjne = new TPodmiot3();
