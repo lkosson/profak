@@ -162,7 +162,7 @@ partial class GlowneOkno
 			var daty = OknoWyboruDat.Pokaz(kontekst, ostatnioWybraneDaty.dataPoczatkowa, ostatnioWybraneDaty.dataKoncowa);
 			if (daty == null) return;
 			ostatnioWybraneDaty = daty.Value;
-			akcja(daty.Value.dataPoczatkowa, daty.Value.dataKoncowa);
+			akcja(daty.Value.dataPoczatkowa.Date, daty.Value.dataKoncowa.Date.AddDays(1));
 		}
 
 		return menu.UtworzWezel("Inny zakres", UruchomZakres);
