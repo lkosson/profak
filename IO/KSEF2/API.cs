@@ -133,20 +133,13 @@ public class API : IDisposable
 		var plaintextRequestBytes = Encoding.UTF8.GetBytes(plaintextRequest);
 		var encryptedRequestBytes = cryptographyService.EncryptKsefTokenWithRSAUsingPublicKey(plaintextRequestBytes);
 		var encryptedRequest = Convert.ToBase64String(encryptedRequestBytes);
-		var request = new AuthenticationKsefTokenRequest
-		{
-			Challenge = challenge.Challenge,
-			ContextIdentifier = new AuthenticationTokenContextIdentifier
-			{
-				Type = AuthenticationTokenContextIdentifierType.Nip,
-				Value = nip
-			},
-			EncryptedToken = encryptedRequest,
-			AuthorizationPolicy = null
-		};
-
+		var request = AuthKsefTokenRequestBuilder.Create()
+			.WithChallenge(challenge.Challenge)
+			.WithContext(AuthenticationTokenContextIdentifierType.Nip, nip)
+			.WithEncryptedToken(encryptedRequest)
+			.Build();
 		var authOperationInfo = await ksefClient.SubmitKsefTokenAuthRequestAsync(request, cancellationToken);
-		await CzekajNaWynikAsync(() => ksefClient.GetAuthStatusAsync(authOperationInfo.ReferenceNumber, authOperationInfo.AuthenticationToken.Token, cancellationToken),
+		await CzekajNaWynikAsync(() => ksefClient.GetAuthStatusRev2Async(authOperationInfo.ReferenceNumber, authOperationInfo.AuthenticationToken.Token, cancellationToken),
 			status => status.Status.Code >= 400 ? throw new ApplicationException($"Wystąpił błąd podczas próby uwierzytelnienia: {status.Status.Description} - {String.Join(", ", status.Status.Details)}") : status.Status.Code == 200,
 			cancellationToken);
 		var tokens = await ksefClient.GetAccessTokenAsync(authOperationInfo.AuthenticationToken.Token, cancellationToken);
@@ -196,7 +189,7 @@ public class API : IDisposable
 	public async Task<(TokenInfo accessToken, TokenInfo refreshToken)> PrzeslijZadanieDostepuAsync(string podpisanyXml, CancellationToken cancellationToken)
 	{
 		var authOperationInfo = await ksefClient.SubmitXadesAuthRequestAsync(podpisanyXml, verifyCertificateChain: false, cancellationToken: cancellationToken);
-		await CzekajNaWynikAsync(() => ksefClient.GetAuthStatusAsync(authOperationInfo.ReferenceNumber, authOperationInfo.AuthenticationToken.Token, cancellationToken: cancellationToken),
+		await CzekajNaWynikAsync(() => ksefClient.GetAuthStatusRev2Async(authOperationInfo.ReferenceNumber, authOperationInfo.AuthenticationToken.Token, cancellationToken: cancellationToken),
 			status => status.Status.Code >= 400 ? throw new ApplicationException($"Wystąpił błąd podczas próby uwierzytelnienia: {status.Status.Description} - {String.Join(", ", status.Status.Details)}") : status.Status.Code == 200,
 			cancellationToken);
 		var tokens = await ksefClient.GetAccessTokenAsync(authOperationInfo.AuthenticationToken.Token);
